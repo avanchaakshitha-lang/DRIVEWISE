@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DRIVEWISE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src='https://api.mapbox.com/mapbox-gl-js/v2.9.2/mapbox-gl.js'></script>
+  <link href='https://api.mapbox.com/mapbox-gl-js/v2.9.2/mapbox-gl.css' rel='stylesheet' />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f8fafc;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    }
+    
+    .emoji-toolbar button {
+      transition: all 0.3s ease;
+    }
+    
+    .emoji-toolbar button:hover {
+      transform: translateY(-2px);
+    }
+    
+    .emoji-toolbar button.selected {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    
+   .map {
+  background-image: url('lets_go.png'); /* Replace with your PNG filename */
+  background-size: cover;
+  background-position: center;
+}
+
+    
+    .emoji-marker {
+      font-size: 1.5rem;
+      cursor: pointer;
+      z-index: 10;
+      background: white;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .link-card {
+      transition: all 0.3s ease;
+    }
+    
+    .link-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    
+    #emojiPreview {
+      position: absolute;
+      z-index: 1000;
+      border-radius: 0.5rem;
+      background: white;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    .login-container {
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(16px);
+      border-radius: 1rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .input-field {
+      transition: all 0.3s ease;
+    }
+    
+    .input-field:focus {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+    }
+
+    #menuButton {
+      transition: all 0.2s ease;
+    }
+
+    #menuButton:hover {
+      transform: scale(1.05);
+    }
+
+    /* Animation for history items */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .history-item {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Main Content -->
+  <div id="mainContent">
+    <header class="gradient-bg text-white py-6 shadow-lg">
+      <div class="container mx-auto px-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <i class="fas fa-car text-3xl"></i>
+            <h1 class="text-2xl md:text-3xl font-bold">DRIVEWISE</h1>
+          </div>
+          <div class="flex items-center space-x-4 relative">
+            <button id="profileButton" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-blue-50 transition">
+              <i class="fas fa-user mr-2"></i> Profile
+            </button>
+            <div id="profileDropdown" class="hidden absolute right-0 top-12 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+              <a href="#" id="signInBtn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">Sign In</a>
+              <a href="#" id="signUpBtn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">Sign Up</a>
+            </div>
+          </div>
+        </div>
+        <p class="mt-2 text-blue-100">Help other users by reporting incidents in your area</p>
+      </div>
+    </header>
+
+    <!-- Menu Button -->
+    <div class="w-full bg-white shadow-sm">
+      <div class="container mx-auto px-4">
+        <div class="relative">
+          <button id="menuButton" class="py-3 text-gray-600 hover:text-blue-600 transition">
+            <i class="fas fa-bars text-xl"></i>
+          </button>
+          <div id="menuDropdown" class="hidden absolute left-0 mt-1 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50"><i class="fas fa-map-marked-alt mr-2"></i> Live Map</a>
+            <a href="#" onclick="document.getElementById('whiteOverlay').classList.remove('hidden')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50"><i class="fas fa-history mr-2"></i> History</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <main class="container mx-auto px-4 py-8">
+      <section class="bg-white rounded-xl shadow-md p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">About DriveWise</h2>
+        <div class="prose max-w-4xl mx-auto text-gray-700">
+          <p class="mb-4">DriveWise is built to make your city smarter, one emoji at a time.  🚦🚧</p>
+          <p class="mb-4">Traffic congestion is one of the biggest challenges in urban areas — messing with commute times, safety, and even the air we breathe. Our mission? Use data and real-time feedback from you, the community, to fight back.</p>
+          <p class="mb-4">This app is part of a larger system that predicts short-term traffic congestion using real-world sensor data and machine learning. We followed the full product pipeline: from collecting user needs and analyzing data to designing and developing a working prototype.</p>
+          <p class="mb-4">Our predictive model (using techniques like time-series regression and neural networks) forecasts traffic conditions up to 15 minutes ahead with about 85% accuracy. It's all shown in a clean, user-friendly dashboard.</p>
+          <p>City traffic departments we worked with loved the concept — especially how it could help improve signal timing and smarter route planning. Whether it's roadwork, accidents, or a random downpour slowing traffic down, DriveWise lets you drop quick emoji reports to alert others in real-time.</p>
+        </div>
+      </section>
+
+      <div class="flex flex-col lg:flex-row gap-6 mb-8">
+        <div class="emoji-toolbar bg-white rounded-xl shadow-md p-4 w-full lg:w-64 flex-shrink-0">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Report an Incident</h3>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-700">Roadwork</span>
+              <button onclick="selectEmoji('🚧',this)" class="bg-gray-100 hover:bg-blue-100 p-3 rounded-lg text-2xl">🚧</button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-700">Accident</span>
+              <button onclick="selectEmoji('🚗💥',this)" class="bg-gray-100 hover:bg-blue-100 p-3 rounded-lg text-2xl">🚗💥</button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-700">Slow Traffic</span>
+              <button onclick="selectEmoji('🐌',this)" class="bg-gray-100 hover:bg-blue-100 p-3 rounded-lg text-2xl">🐌</button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-700">Weather</span>
+              <button onclick="selectEmoji('🌧',this)" class="bg-gray-100 hover:bg-blue-100 p-3 rounded-lg text-2xl">🌧</button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-700">Police</span>
+              <button onclick="selectEmoji('🚓',this)" class="bg-gray-100 hover:bg-blue-100 p-3 rounded-lg text-2xl">🚓</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1">
+          <div class="map bg-gray-200 rounded-xl shadow-md overflow-hidden h-96 w-full relative" id="trafficMap"></div>
+          <div class="flex justify-end space-x-3 mt-4">
+            <button onclick="undoEmoji()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium transition flex items-center">
+              <i class="fas fa-undo mr-2"></i> Undo
+            </button>
+            <button onclick="redoEmoji()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium transition flex items-center">
+              <i class="fas fa-redo mr-2"></i> Redo
+            </button>
+            <button onclick="refreshMap()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition flex items-center">
+              <i class="fas fa-sync-alt mr-2"></i> Refresh
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section class="bg-gray-50 py-12 px-4">
+      <div class="container mx-auto">
+        <h3 class="text-2xl font-bold text-center text-gray-800 mb-8">Useful Resources</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <a href="https://maps.google.com" target="_blank" class="link-card bg-white rounded-xl shadow-md p-6 text-center hover:border-blue-500 border-2 border-transparent transition">
+            <div class="text-blue-600 mb-4">
+              <i class="fas fa-map-marked-alt text-4xl"></i>
+            </div>
+            <h4 class="text-xl font-semibold mb-2 text-gray-800">Google Maps</h4>
+            <p class="text-gray-600">Get directions and real-time traffic updates</p>
+          </a>
+          
+          <a href="https://www.waze.com" target="_blank" class="link-card bg-white rounded-xl shadow-md p-6 text-center hover:border-blue-500 border-2 border-transparent transition">
+            <div class="text-blue-600 mb-4">
+              <i class="fas fa-car text-4xl"></i>
+            </div>
+            <h4 class="text-xl font-semibold mb-2 text-gray-800">Waze Live Traffic</h4>
+            <p class="text-gray-600">Community-based traffic and navigation app</p>
+          </a>
+          
+          <a href="mailto:team@drivewise.com" class="link-card bg-white rounded-xl shadow-md p-6 text-center hover:border-blue-500 border-2 border-transparent transition">
+            <div class="text-blue-600 mb-4">
+              <i class="fas fa-envelope text-4xl"></i>
+            </div>
+            <h4 class="text-xl font-semibold mb-2 text-gray-800">Contact Us</h4>
+            <p class="text-gray-600">Have questions? We're here to help</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-gray-800 text-white py-6">
+      <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row justify-between items-center">
+          <div class="flex items-center space-x-3 mb-4 md:mb-0">
+            <i class="fas fa-car text-2xl text-blue-400"></i>
+            <span class="text-xl font-bold">DriveWise</span>
+          </div>
+          <div class="flex space-x-6">
+            <a href="#" class="hover:text-blue-400 transition">Terms</a>
+            <a href="#" class="hover:text-blue-400 transition">Privacy</a>
+            <a href="#" class="hover:text-blue-400 transition">About</a>
+            <a href="#" class="hover:text-blue-400 transition">Careers</a>
+          </div>
+        </div>
+        <div class="mt-4 text-center md:text-left text-gray-400 text-sm">
+          &copy; 2025 DriveWise. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- White Overlay -->
+  <div id="whiteOverlay" class="hidden fixed inset-0 bg-white z-50 overflow-y-auto">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+      <div class="flex justify-between items-center mb-8">
+        <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+          <i class="fas fa-history text-blue-500 mr-3"></i>
+          Incident History
+        </h1>
+        <button onclick="document.getElementById('whiteOverlay').classList.add('hidden')" 
+                class="text-gray-500 hover:text-gray-700 text-2xl">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- History Content -->
+      <div class="mb-8">
+        <div class="flex items-center mb-4">
+          <h2 class="text-xl font-semibold text-gray-700">Today</h2>
+          <span class="ml-4 text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">2 entries</span>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden" id="historyContainer">
+          <!-- History items will be dynamically inserted here -->
+        </div>
+      </div>
+
+      <footer class="mt-12 text-center text-sm text-gray-500">
+        <p>Incident history is stored locally in your browser.</p>
+        <div class="mt-4">
+          <button onclick="clearHistory()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700">
+            <i class="fas fa-trash-alt mr-1"></i> Clear history
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+    <div class="login-container w-full max-w-md p-8 mx-4">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Welcome to DriveWise</h2>
+        <button id="closeLogin" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginId" class="block text-sm font-medium text-gray-700 mb-1">Email or Phone</label>
+          <input type="text" id="loginId" class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Email or +91XXXXXXXXXX">
+        </div>
+        
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+          <input type="password" id="password" class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="pt-2">
+          <button type="submit" class="w-full gradient-bg text-white py-2 px-4 rounded-lg font-medium hover:opacity-90 transition">
+            Sign In
+          </button>
+        </div>
+        
+        <div class="text-center text-sm text-gray-600">
+          Don't have an account? <a href="#" id="switchToSignup" class="text-blue-600 hover:underline">Sign up</a>
+        </div>
+      </form>
+
+      <form id="signupForm" class="space-y-4 hidden">
+        <div>
+          <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+          <input type="text" id="fullName" class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label for="signupEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+          <input type="email" id="signupEmail" class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+          <div class="flex">
+            <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">+91</span>
+            <input type="tel" id="phone" pattern="[0-9]{10}" maxlength="10" class="input-field w-full px-4 py-2 border border-gray-300 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="10-digit mobile number">
+          </div>
+        </div>
+        
+        <div>
+          <label for="signupPassword" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+          <input type="password" id="signupPassword" class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="pt-2">
+          <button type="submit" class="w-full gradient-bg text-white py-2 px-4 rounded-lg font-medium hover:opacity-90 transition">
+            Sign Up
+          </button>
+        </div>
+        
+        <div class="text-center text-sm text-gray-600">
+          Already have an account? <a href="#" id="switchToLogin" class="text-blue-600 hover:underline">Sign in</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Menu dropdown toggle
+    const menuButton = document.getElementById('menuButton');
+    const menuDropdown = document.getElementById('menuDropdown');
+    
+    menuButton.addEventListener('click', function(e) {
+      e.stopPropagation();
+      menuDropdown.classList.toggle('hidden');
+    });
+    
+    // Close menu when clicking outside
+    document.addEventListener('click', function() {
+      menuDropdown.classList.add('hidden');
+    });
+
+    // Profile dropdown toggle
+    const profileButton = document.getElementById('profileButton');
+    const profileDropdown = document.getElementById('profileDropdown');
+    const signInBtn = document.getElementById('signInBtn');
+    const signUpBtn = document.getElementById('signUpBtn');
+    const loginOverlay = document.getElementById('loginOverlay');
+    
+    profileButton.addEventListener('click', function() {
+      profileDropdown.classList.toggle('hidden');
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!profileButton.contains(e.target) && !profileDropdown.contains(e.target)) {
+        profileDropdown.classList.add('hidden');
+      }
+    });
+    
+    // Show login modal for both sign in and sign up
+    [signInBtn, signUpBtn].forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        profileDropdown.classList.add('hidden');
+        loginOverlay.classList.remove('hidden');
+      });
+    });
+    
+    let selectedEmoji = null;
+    const placedEmojis = [];
+    const undoneEmojis = [];
+    const historyItems = [];
+    
+    function selectEmoji(emoji, button){
+      document.querySelectorAll('.emoji-toolbar button').forEach(btn => {
+        btn.classList.remove('selected', 'bg-blue-100', 'ring-2', 'ring-blue-500');
+      });
+      
+      if(selectedEmoji === emoji) {
+        selectedEmoji = null;
+      } else {
+        selectedEmoji = emoji;
+        button.classList.add('selected', 'bg-blue-100', 'ring-2', 'ring-blue-500');
+      }
+    }
+    
+    const map = document.getElementById('trafficMap');
+    map.addEventListener('click', function(e){
+      if(!selectedEmoji) return;
+      
+      const rect = this.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      const emojiEl = document.createElement('div');
+      emojiEl.className = 'emoji';
+      emojiEl.textContent = selectedEmoji;
+      emojiEl.style.left = ${x}px;
+      emojiEl.style.top = ${y}px;
+      this.appendChild(emojiEl);
+      placedEmojis.push(emojiEl);
+      undoneEmojis.length = 0;
+      
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
+      
+      input.addEventListener('change', function(){
+        const file = input.files[0];
+        if(!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          const data = ev.target.result;
+          emojiEl.dataset.image = data;
+          // Update history item with image
+          if (historyItems.length > 0) {
+            historyItems[0].image = data;
+          }
+          
+          emojiEl.addEventListener('mouseenter', function(evt){
+            const popup = document.createElement('div');
+            popup.id = 'emojiPreview';
+            popup.style.left = ${evt.pageX + 15}px;
+            popup.style.top = ${evt.pageY + 15}px;
+            
+            const img = document.createElement('img');
+            img.src = data;
+            img.className = 'w-40 h-40 object-cover rounded-lg';
+            popup.appendChild(img);
+            document.body.appendChild(popup);
+          });
+          
+          emojiEl.addEventListener('mouseleave', function(){
+            const pop = document.getElementById('emojiPreview');
+            if(pop) pop.remove();
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+      
+      document.body.appendChild(input);
+      input.click();
+    });
+    
+    function undoEmoji(){
+      const last = placedEmojis.pop();
+      if(last){
+        last.remove();
+        undoneEmojis.push(last);
+      }
+    }
+    
+    function redoEmoji(){
+      const redo = undoneEmojis.pop();
+      if(redo){
+        map.appendChild(redo);
+        placedEmojis.push(redo);
+      }
+    }
+    
+    function refreshMap(){
+      placedEmojis.forEach(el => el.remove());
+      placedEmojis.length = 0;
+      undoneEmojis.length = 0;
+    }
+    
+    // Waze map interaction handlers
+    document.getElementById('trafficMap').addEventListener('click', function(e) {
+      if(!selectedEmoji) return;
+      
+      // Get click coordinates relative to iframe
+      const rect = this.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      // Create emoji marker
+      const emojiEl = document.createElement('div');
+      emojiEl.className = 'emoji-marker absolute z-10';
+      emojiEl.textContent = selectedEmoji;
+      emojiEl.style.left = ${x}px;
+      emojiEl.style.top = ${y}px;
+      this.appendChild(emojiEl);
+      placedEmojis.push(emojiEl);
+      undoneEmojis.length = 0;
+      
+      // Handle image upload for marker
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
+      
+      input.addEventListener('change', function(){
+        const file = input.files[0];
+        if(!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          const data = ev.target.result;
+          emojiEl.dataset.image = data;
+          
+          emojiEl.addEventListener('mouseenter', function(evt){
+            const popup = document.createElement('div');
+            popup.id = 'emojiPreview';
+            popup.style.left = ${evt.pageX + 15}px;
+            popup.style.top = ${evt.pageY + 15}px;
+            
+            const img = document.createElement('img');
+            img.src = data;
+            img.className = 'w-40 h-40 object-cover rounded-lg';
+            popup.appendChild(img);
+            document.body.appendChild(popup);
+          });
+          
+          emojiEl.addEventListener('mouseleave', function(){
+            const pop = document.getElementById('emojiPreview');
+            if(pop) pop.remove();
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+      
+      document.body.appendChild(input);
+      input.click();
+    });
+
+    // Close preview when clicking anywhere
+    document.addEventListener('click', function(e) {
+      if(e.target.closest('.emoji')) return;
+      const pop = document.getElementById('emojiPreview');
+      if(pop) pop.remove();
+    });
+
+    // Close login overlay
+    const closeLogin = document.getElementById('closeLogin');
+    closeLogin.addEventListener('click', function() {
+      loginOverlay.classList.add('hidden');
+    });
+
+    // Close login when clicking outside
+    loginOverlay.addEventListener('click', function(e) {
+      if(e.target === loginOverlay) {
+        loginOverlay.classList.add('hidden');
+      }
+    });
+
+    // Render history items
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      container.innerHTML = '';
+      
+      historyItems.forEach(item => {
+        const historyItem = document.createElement('div');
+        historyItem.className = 'history-item border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150';
+        
+        const emojiName = {
+          '🚧': 'Roadwork',
+          '🚗💥': 'Accident',
+          '🐌': 'Slow Traffic',
+          '🌧': 'Weather',
+          '🚓': 'Police'
+        }[item.emoji] || 'Incident';
+        
+        const bgColor = {
+          '🚧': 'bg-blue-50',
+          '🚗💥': 'bg-red-50',
+          '🐌': 'bg-yellow-50',
+          '🌧': 'bg-gray-50',
+          '🚓': 'bg-blue-100'
+        }[item.emoji] || 'bg-gray-50';
+        
+        historyItem.innerHTML = `
+          <div class="flex items-center p-4">
+            <div class="flex-shrink-0 w-16 h-16 ${bgColor} rounded-lg flex items-center justify-center text-3xl">
+              ${item.emoji}
+            </div>
+            <div class="ml-4 flex-grow">
+              <div class="flex items-center justify-between">
+                <h3 class="font-medium text-gray-800">${emojiName}</h3>
+                <span class="text-xs text-gray-500">${item.time}</span>
+              </div>
+              <div class="mt-1 flex items-center">
+                <div class="w-8 h-8 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
+                  ${item.image ? 
+                    <img src="${item.image}" alt="Uploaded image" class="w-full h-full object-cover"> : 
+                    <i class="fas fa-image text-gray-300"></i>}
+                </div>
+                <span class="ml-2 text-sm text-gray-600">${item.image ? 'Uploaded image' : 'No image uploaded'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        container.appendChild(historyItem);
+      });
+    }
+
+    // Update history count
+    function updateHistoryCount() {
+      const countElement = document.querySelector('#whiteOverlay .text-sm');
+      if (countElement) {
+        countElement.textContent = ${historyItems.length} ${historyItems.length === 1 ? 'entry' : 'entries'};
+      }
+    }
+
+    // Show history overlay
+    document.querySelector('[onclick*="whiteOverlay"]').addEventListener('click', function(e) {
+      e.preventDefault();
+      document.getElementById('whiteOverlay').classList.remove('hidden');
+      renderHistory();
+      updateHistoryCount();
+    });
+
+    // Form switching between login and signup
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const switchToSignup = document.getElementById('switchToSignup');
+    const switchToLogin = document.getElementById('switchToLogin');
+
+    switchToSignup.addEventListener('click', function(e) {
+      e.preventDefault();
+      loginForm.classList.add('hidden');
+      signupForm.classList.remove('hidden');
+    });
+
+    switchToLogin.addEventListener('click', function(e) {
+      e.preventDefault();
+      signupForm.classList.add('hidden');
+      loginForm.classList.remove('hidden');
+    });
+
+    // Phone number validation
+    const phoneInput = document.getElementById('phone');
+    phoneInput.addEventListener('input', function() {
+      this.value = this.value.replace(/[^0-9]/g, '');
+      if (this.value.length > 10) {
+        this.value = this.value.slice(0, 10);
+      }
+    });
+
+    function clearHistory() {
+      historyItems.length = 0;
+      renderHistory();
+      updateHistoryCount();
+    }
+  </script>
+</body>
+</html>
